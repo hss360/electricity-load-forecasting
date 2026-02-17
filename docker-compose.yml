@@ -1,0 +1,84 @@
+services: #This starts the services section
+  #so under this we have pipeline, api. mlflow (everything under this are containers)
+  pipeline: #This is the first service pipeline - docker creates <project>_pipeline_1
+    build: #This means that docker would build an image
+      context: . #This means it uses this current working directory
+      dockerfile: Dockerfile #means it uses Dockerfile
+      #The equivalent cli is docker build -f Dockerfile .
+    volumes:
+      - ./src/data/raw:/app/src/data/raw
+      - ./src/models:/app/src/models
+      - ./data/mlruns:/app/data/mlruns
+      - ./data/mlflow.db:/app/data/mlflow.db
+      #volumne mounts left side is the local machine and right side is inside the container. Each - is a mount
+      #changes sync both ways - ML models persists and MLflow runs are saved contianer can restart without data loss
+
+  api: #Another container - api
+    build:
+      context: .
+      dockerfile: Dockerfile.api #Once again it builds in this directory using the file Dockerfile.api
+    ports:
+      - "8000:8000" #opens localhost 8000
+    volumes:
+      - ./src/models:/app/src/models
+      - ./data/mlruns:/app/data/mlruns
+      - ./data/mlflow.db:/app/data/mlflow.db
+    #Volumne mounts here- API to have access to trained models - read mlflow experiments and stays in sync
+    #with pipeline output
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully #only starts when pipeline is susccessful
+        #train first, then serve. If the pipeline crashes, the API won't start
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000" #so mlflow is now on localhost:5000
+    volumes:
+      - ./data/mlruns:/app/data/mlruns
+      - ./data/mlflow.db:/app/data/mlflow.db
+      #volumne mounts - so the left side is local machine and right side is container- syncs both ways
+    command: mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow.db
+
+#for volumemount - once again they are 2 way syncs- shared folder not a copy, Both sides are looking at the same
+#files on your disc. If the container writes a new model file, it appears on your local machine instantly. If
+#If you change a file locally, the container sees it too. Only one copy of the data
+
+#How does someone run this with no data - cant be done- raw data is a dependency- share the project on Git
+#with a readme saying download the data from "source" and place it in src/data/raw
+
+#For the mlflow docker container - the command mlflow ui command: mlflow ui --host 0.0.0.0.. runs instead of
+#the pipeline. They are both identical environemts but what differs is the command when they start - one trains
+#the models and the other serves the mlflow ui
+
+#Just a top down- if someone clones the repo they would get the code and the and the recipe- they can
+#download the raw dataset themselves, run the docker-compose up build and train their own model from scratch
+#get their fresh mlruns and mlflow.db
+
+#wont get my previous runs - they start fresh
+#If you wanted to share your actual experiment history, you'd need to share the mlruns/ folder
+#and mlflow.db separately — through a cloud storage link, a shared drive, or in a real production
+#setup you'd use a remote MLflow server that everyone connects to instead of a local SQLite file.
+
+#So to summarise: Git shares the recipe and code. Docker ensures identical environments. But the experiment
+#data and trained models are generated locally by whoever runs it. Everyone gets the same results
+#(reproducibility) but they each create their own copy of those results.
+
+#Then i use the docker-compose up --build to read my docker-compose.yml file, up - start all the services defined
+#in it, build the images before starting
+
+#So it does this in order:
+
+#Builds the pipeline image from Dockerfile
+#Builds the API image from Dockerfile.api
+#Builds the MLflow image from Dockerfile (reuses the same build since it's identical)
+#Starts the pipeline container → runs run_pipeline.py
+#Waits for pipeline to finish (because of depends_on)
+#Starts the API container → serves on localhost:8000
+#Starts the MLflow container → serves on localhost:5000
+
+#Without --build, it would skip step 1-3 and use previously built images. You'd use that
+#if you haven't changed any code and just want to restart the containers. With --build,
+#it rebuilds everything fresh — use this whenever you've changed your scripts or Dockerfile.

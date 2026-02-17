@@ -1,0 +1,11 @@
+{
+  "array_of_neurons": [
+    16,
+    16,
+    32
+  ],
+  "learning_rate": 0.0008,
+  "epochs": 250,
+  "batch_size": 256,
+  "train_split": 0.9
+}

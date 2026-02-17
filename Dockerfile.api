@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+#Once again installing python3.11 slim- faster version
+
+WORKDIR /app
+#change the working directory to /app
+
+COPY data/requirements.txt .
+#then copying the requirements.txt from the data/requiremetns.txt location locally
+
+RUN pip install --no-cache-dir -r requirements.txt
+#and installing the requirements
+
+COPY data/*.py ./data/
+#then we copy all the python files in the data directory
+
+RUN mkdir -p src/data/raw src/data/processed/features src/models
+#Then we make the parent folders in the dockerimage with those paths
+
+WORKDIR /app/data
+#now we go to the data directory
+
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+#This is the same command you ran manually in your terminal:
+
+#uvicorn api:app --host 0.0.0.0 --port 8000
+
+
+#Docker just uses a different format — each word goes in quotes, separated by commas. This is called "exec form." So:
+#
+#["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+#  ^^^^^^    ^^^^^^^^    ^^^^^^   ^^^^^^^^^   ^^^^^^   ^^^^^^
+#  command   file:var    flag     value       flag     value

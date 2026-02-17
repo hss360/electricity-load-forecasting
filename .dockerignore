@@ -1,0 +1,7 @@
+data/.venv/ ← skip your virtual environment (500MB+)
+data/**pycache**/ ← skip Python cache files
+data/mlruns/ ← skip MLflow run data
+data/mlflow.db ← skip MLflow database
+data/electricity_load_project.zip ← skip the zip file
+src/data/processed/ ← skip processed parquets (they get regenerated)
+src/models/ ← skip saved models (they get regenerated)

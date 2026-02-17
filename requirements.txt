@@ -1,0 +1,9 @@
+numpy
+pandas
+pyarrow
+scikit-learn
+tensorflow
+keras
+mlflow
+joblib
+matplotlib
